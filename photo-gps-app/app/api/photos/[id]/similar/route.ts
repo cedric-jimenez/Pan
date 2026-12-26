@@ -5,6 +5,7 @@ import { requireAuth } from "@/lib/session";
 import { logger } from "@/lib/logger";
 import { postJsonToRailway } from "@/lib/photo-pipeline";
 import { API_TIMEOUTS, IDENTIFICATION } from "@/lib/constants";
+import { rankCandidatesToVerify } from "@/lib/candidates-to-verify";
 
 // Comparing against the whole catalogue can take a while on a cold pan-py cache.
 export const maxDuration = 60;
@@ -20,6 +21,10 @@ interface VerifyResult {
   // Inliers between the straightened ("unbent") salamanders. Ranks candidates to
   // verify by eye; never used for isSame. Absent on older pan-py versions.
   strip_inliers?: number;
+  // Overlap of the yellow spot patterns of the straightened salamanders (0-1).
+  // Best ranking signal for candidates to verify; never used for isSame. Absent
+  // on older pan-py versions.
+  spot_score?: number;
 }
 
 /**
@@ -229,18 +234,16 @@ export async function GET(
           matches: result.matches,
           inliers: result.inliers,
           stripInliers: result.strip_inliers ?? 0,
+          spotScore: result.spot_score ?? 0,
           toVerify: false,
         };
       });
 
-    // Candidates to verify: the best matches on the straightened bodies that are
-    // not already "same individual". Unbending makes photos of one animal in
-    // different poses (often a year apart) comparable, which ranks true matches
-    // much higher, but not reliably enough for an automatic decision, so a
-    // human confirms them.
-    photosWithVerification
-      .filter((photo) => !photo.isSame && photo.stripInliers >= IDENTIFICATION.MIN_STRIP_INLIERS)
-      .sort((a, b) => b.stripInliers - a.stripInliers || b.inliers - a.inliers)
+    // Candidates to verify: the best matches that are not already "same
+    // individual", ranked by how well the spot patterns overlap once the bodies
+    // are straightened. This ranks true matches from other dates high, but not
+    // reliably enough for an automatic decision, so a human confirms them.
+    rankCandidatesToVerify(photosWithVerification)
       .slice(0, IDENTIFICATION.MAX_TO_VERIFY)
       .forEach((photo) => {
         photo.toVerify = true;
@@ -262,7 +265,11 @@ export async function GET(
       same_count: response.filter((photo) => photo.isSame).length,
       to_verify: response
         .filter((photo) => photo.toVerify)
-        .map((photo) => ({ id: photo.id, stripInliers: photo.stripInliers })),
+        .map((photo) => ({
+          id: photo.id,
+          spotScore: photo.spotScore,
+          stripInliers: photo.stripInliers,
+        })),
       top: response.slice(0, 10).map((photo) => ({
         id: photo.id,
         similarityScore: photo.similarityScore,

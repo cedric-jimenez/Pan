@@ -66,7 +66,9 @@ export interface SimilarPhoto {
   individualName?: string | null
   // Inliers between the straightened (unbent) bodies — ranks candidates to verify
   stripInliers?: number
-  // Possible match to confirm by eye (best straightened matches, not isSame)
+  // Overlap of the spot patterns (0-1) — ranks candidates to verify first
+  spotScore?: number
+  // Possible match to confirm by eye (best-ranked candidates, not isSame)
   toVerify?: boolean
 }
 

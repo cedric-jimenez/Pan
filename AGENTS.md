@@ -115,7 +115,7 @@ Server-side: call `requireAuth()` (throws `"Unauthorized"`) or `getCurrentUser()
 The `/api/photos/[id]/similar` endpoint:
 1. Lists **all** of the user's analysed photos (up to `IDENTIFICATION.MAX_VERIFY_CANDIDATES`), ordered by `embedding <-> (SELECT embedding ...)` (L2 distance; orders like cosine on normalised vectors). The embedding no longer cuts the list: it groups photos by session rather than by individual, so a true match from another date can rank outside any top-K
 2. Calls Railway `/verify-urls` with the query + candidate segmented-image **URLs**; pan-py downloads each image once, caches its SIFT features, and runs SIFT+RANSAC against every candidate
-3. Returns the best `IDENTIFICATION.MAX_RESULTS` plus every `isSame` match
+3. Returns the best `IDENTIFICATION.MAX_RESULTS` plus every `isSame` match and the "Candidats à vérifier" (`toVerify`): the best `spot_score` (overlap of the spot patterns), ranked in `lib/candidates-to-verify.ts`, for a human to confirm. `spot_score` never changes `isSame`
 4. Falls back to the nearest `MAX_RESULTS` by vector distance if `/verify-urls` fails (e.g. timeout on a cold pan-py cache)
 
 ### Constants

@@ -38,11 +38,15 @@ export const IDENTIFICATION = {
   // Max results returned to the client (same-individual matches and candidates
   // to verify are always kept).
   MAX_RESULTS: 100,
-  // "Candidats à vérifier": best matches on the straightened bodies (pan-py
-  // strip_inliers), shown for a human to confirm. On the labelled set the true
-  // match was in the top 5 for 12/16 queries (vs 8/16 without straightening).
+  // "Candidats à vérifier": best overlap of the spot patterns (pan-py spot_score),
+  // shown for a human to confirm. On 302 dated re-captures the right animal was in
+  // the top 5 for 256 (vs 202 when ranked by strip_inliers).
   MAX_TO_VERIFY: 5,
-  // Below this, a straightened match is noise (RANSAC needs 4 points).
+  // Below this, the spot patterns clearly differ. It only hides hopeless candidates:
+  // different animals often score above it.
+  MIN_SPOT_SCORE: 0.5,
+  // Used instead when pan-py returns no spot_score: below this, a straightened
+  // match is noise (RANSAC needs 4 points).
   MIN_STRIP_INLIERS: 5,
 } as const
 

@@ -12,6 +12,7 @@ import PhotoActionsBar from "./photo-details/PhotoActionsBar"
 import { Photo, SimilarPhoto, PhotoProcessResult } from "@/types/photo"
 import { logger } from "@/lib/logger"
 import { fetchWithCsrf } from "@/lib/fetch-with-csrf"
+import { compareCandidates } from "@/lib/candidates-to-verify"
 
 interface PhotoDetailsModalProps {
   photo: Photo
@@ -180,10 +181,10 @@ export default function PhotoDetailsModal({
 
   // Only surface photos confirmed to be the same individual.
   const sameIndividualPhotos = similarPhotos.filter((s) => s.isSame)
-  // Possible matches to confirm by eye, best straightened-body match first.
+  // Possible matches to confirm by eye, best spot-pattern match first.
   const candidatesToVerify = similarPhotos
     .filter((s) => s.toVerify)
-    .sort((a, b) => (b.stripInliers ?? 0) - (a.stripInliers ?? 0))
+    .sort(compareCandidates)
   const displayTitle = photo.title || photo.originalName
 
   return (
