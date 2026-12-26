@@ -182,9 +182,7 @@ export default function PhotoDetailsModal({
   // Only surface photos confirmed to be the same individual.
   const sameIndividualPhotos = similarPhotos.filter((s) => s.isSame)
   // Possible matches to confirm by eye, best spot-pattern match first.
-  const candidatesToVerify = similarPhotos
-    .filter((s) => s.toVerify)
-    .sort(compareCandidates)
+  const candidatesToVerify = similarPhotos.filter((s) => s.toVerify).sort(compareCandidates)
   const displayTitle = photo.title || photo.originalName
 
   return (
