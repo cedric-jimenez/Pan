@@ -173,7 +173,7 @@ describe("PhotoDetailsModal", () => {
     expect(screen.queryByText(/Candidats à vérifier/)).not.toBeInTheDocument()
   })
 
-  it("lists candidates to verify, best straightened match first, with their individual", async () => {
+  it("lists candidates to verify, best spot match first, with their individual", async () => {
     const candidate = (id: string, title: string, stripInliers: number, extra = {}) => ({
       id,
       filename: `${id}.jpg`,
@@ -198,8 +198,8 @@ describe("PhotoDetailsModal", () => {
         "/similar": () =>
           Promise.resolve(
             jsonResponse(200, [
-              candidate("c1", "Weaker candidate", 6),
-              candidate("c2", "Titine 2024", 9, { individualName: "Titine" }),
+              candidate("c1", "Weaker candidate", 11, { spotScore: 0.6 }),
+              candidate("c2", "Titine 2024", 5, { spotScore: 0.8, individualName: "Titine" }),
               { ...candidate("c3", "Not flagged", 3), toVerify: false },
             ])
           ),

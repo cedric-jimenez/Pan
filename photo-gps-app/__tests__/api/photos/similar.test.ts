@@ -370,6 +370,35 @@ describe("GET /api/photos/[id]/similar", () => {
     })
   })
 
+  it("ranks candidates to verify by spot score rather than straightened inliers", async () => {
+    process.env.RAILWAY_API_URL = "https://railway.example.com"
+    vi.mocked(prisma.photo.findFirst).mockResolvedValue(
+      createMockPhoto({ id: "photo-1", segmentedUrl: "https://r2.example.com/seg1.jpg" })
+    )
+    // same: already "same individual"; low: many inliers but spots clearly differ
+    const spots: Record<string, number> = { same: 0.9, best: 0.8, b: 0.7, c: 0.65, d: 0.6, e: 0.55, f: 0.52, low: 0.4 }
+    const ids = Object.keys(spots)
+    vi.mocked(prisma.$queryRaw)
+      .mockResolvedValueOnce([{ has_embedding: true }])
+      .mockResolvedValueOnce(ids.map((id) => candidateRow(id, 0.1)))
+    const results = ids.map((id, i) => ({
+      ...verifyResult(i, 0.01, id === "same"),
+      strip_inliers: id === "low" ? 11 : 0,
+      spot_score: spots[id],
+    }))
+    vi.mocked(global.fetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, results }),
+    } as Response)
+
+    const data = await (await makeGetRequest("photo-1")).json()
+    const flagged = data.filter((p: { toVerify: boolean }) => p.toVerify).map((p: { id: string }) => p.id)
+    expect(flagged.sort()).toEqual(["b", "best", "c", "d", "e"])
+    // the automatic decision is untouched
+    expect(data.filter((p: { isSame: boolean }) => p.isSame).map((p: { id: string }) => p.id)).toEqual(["same"])
+    expect(data.find((p: { id: string }) => p.id === "best")).toMatchObject({ spotScore: 0.8 })
+  })
+
   it("flags no candidates when pan-py doesn't return strip_inliers", async () => {
     process.env.RAILWAY_API_URL = "https://railway.example.com"
     vi.mocked(prisma.photo.findFirst).mockResolvedValue(
